@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>당근마켓 통합 검색 크롤러</title>
+    <style>
+        body { font-family: 'Malgun Gothic', '맑은 고딕', sans-serif; margin: 20px; background-color: #f4f7f6; }
+        h1 { color: #ff6f0f; border-bottom: 2px solid #ff6f0f; padding-bottom: 10px; }
+        form { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); margin-bottom: 20px; }
+        .input-group { display: flex; gap: 15px; margin-bottom: 15px; }
+        .input-group > div { flex-grow: 1; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #333; }
+        input[type="text"], select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        button { background-color: #ff6f0f; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; transition: background-color 0.3s; width: 100%; margin-top: 10px;}
+        button:hover:not(:disabled) { background-color: #e5630d; }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+        .status { padding: 15px; background-color: #ffcc99; border-radius: 4px; margin-bottom: 20px; font-weight: bold; color: #333; text-align: center; }
+        /* 결과 테이블 스타일 */
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background-color: #fff; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #ffe6d9; color: #333; font-weight: bold; }
+        tr:hover { background-color: #fff9f6; }
+        .price { font-weight: bold; color: #00A05B; }
+        .platform { background-color: #ff6f0f; color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.8em; }
+        a { text-decoration: none; color: #1e87f0; }
+        a:hover { text-decoration: underline; }
+    </style>
+    {% if is_crawling %}
+        <meta http-equiv="refresh" content="5">
+    {% endif %}
+</head>
+<body>
+    <h1>🥕 당근마켓 웹 크롤링 인터페이스</h1>
+
+    {% if is_crawling %}
+        <div class="status">크롤링 진행 중... ({{ items|length }}개 발견) 잠시만 기다려 주세요.</div>
+    {% else %}
+        <form action="{{ url_for('search') }}" method="POST">
+            <h2>검색 조건 입력</h2>
+            <div class="input-group">
+                <div>
+                    <label for="search_term">상품명/검색어:</label>
+                    <input type="text" id="search_term" name="search_term" placeholder="예: 아이폰 13" required>
+                </div>
+            </div>
+            <div class="input-group">
+                <div>
+                    <label for="min_price">최소 가격 (숫자):</label>
+                    <input type="text" id="min_price" name="min_price" placeholder="10000" required>
+                </div>
+                <div>
+                    <label for="max_price">최대 가격 (숫자):</label>
+                    <input type="text" id="max_price" name="max_price" placeholder="500000" required>
+                </div>
+            </div>
+            <div class="input-group">
+                <div>
+                    <label for="region_mode">검색 지역 선택 (속도 최적화):</label>
+                    <select id="region_mode" name="region_mode">
+                        {% for key, name, length in region_options %}
+                            <option value="{{ key }}">{{ name }} ({{ length }} 지역)</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <button type="submit">크롤링 시작</button>
+        </form>
+    {% endif %}
+
+    {% if items %}
+        <h2>검색 결과 (총 {{ items|length }}개)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>플랫폼</th>
+                    <th>제목</th>
+                    <th>가격 (낮은 순)</th>
+                    <th>지역</th>
+                    <th>링크</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td><span class="platform">{{ item.플랫폼 }}</span></td>
+                    <td>{{ item.제목 }}</td>
+                    <td class="price">{{ item.가격 }}</td>
+                    <td>{{ item.지역 }}</td>
+                    <td><a href="{{ item.링크 }}" target="_blank">매물 보기</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% elif not is_crawling %}
+        <p>크롤링이 완료되었으나, 검색 조건에 맞는 **판매 가능** 상품이 없습니다. 조건을 변경하여 다시 검색해 주세요.</p>
+    {% endif %}
+
+</body>
+</html>
